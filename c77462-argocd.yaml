@@ -1,0 +1,30 @@
+# VvpDeployment CR for the ArgoCD owner-reference hierarchy test (VCP-11243 / C77462).
+# Plain deployment (no explicit owner input) — relies on the operator auto-stamp (VVP-9011)
+# to own the created resources with this CR, so they nest under the ArgoCD Application.
+# A clean tree (no orphans) = C77462 PASS; orphans = the Nord LB customer symptom.
+apiVersion: ververica.platform/v1
+kind: VvpDeployment
+metadata:
+  name: c77462-argocd
+  namespace: vvp-deploy
+  annotations:
+    apikeySecretName: vvp-apikey
+  labels:
+    ververica.platform/owner: vvp
+spec:
+  syncingMode: PATCH
+  deployment:
+    metadata:
+      name: c77462-argocd-dep
+      namespace: default
+    spec:
+      state: RUNNING
+      deploymentTargetName: vvp-deploy
+      template:
+        spec:
+          artifact:
+            kind: JAR
+            jarUri: "wasbs://vvp@vvpazpgd3qfo5.blob.core.windows.net/artifacts/namespaces/default/autopilot-test-jobs-1.0.0.jar"
+            entryClass: "com.test.flink.CpuPressureJob"
+            mainArgs: "--burnIterations 400000 --sourceRateMs 0"
+          engineVersionName: "vera-4.5-jdk11-flink-1.20"
